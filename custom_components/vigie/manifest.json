@@ -1,0 +1,23 @@
+{
+  "domain": "vigie",
+  "name": "Vigie",
+  "after_dependencies": [
+    "tts",
+    "logbook",
+    "script"
+  ],
+  "codeowners": [
+    "@ThomasRobertFr"
+  ],
+  "dependencies": [
+    "frontend",
+    "http",
+    "webhook"
+  ],
+  "documentation": "https://github.com/ThomasRobertFr/vigie",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/ThomasRobertFr/vigie/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

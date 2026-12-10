@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vigie</title>
+<style>
+<!-- include panel.css -->
+</style>
+</head>
+<body>
+<header>
+  <span id="h-alarm" class="pill" data-tipid="h-alarm">…</span>
+  <span id="h-person" class="pill ico-only" data-tipid="h-person">…</span>
+  <span id="h-internet" class="pill ico-only">…</span>
+  <span id="h-extra" style="display:contents"></span>
+  <nav id="tabs" class="tabs tools-only" role="tablist">
+    <button data-tab="setup" role="tab"><span data-ic="shield-home"></span> Setup</button>
+    <button data-tab="settings" role="tab"><span data-ic="cog"></span> Settings</button>
+    <button data-tab="monitor" role="tab"><span data-ic="timeline-clock-outline"></span> Monitoring</button>
+    <button data-tab="tests" role="tab"><span data-ic="play"></span> Tests</button>
+  </nav>
+  <span style="flex:1"></span>
+  <span id="tl-rng" class="rng main-only">  <!-- the timelines: pin the period bar, synced cursors -->
+    <button id="tl-period" data-tipid="tl-period" data-tip="Pin timeline" aria-label="Pin timeline"><span data-ic="timeline-clock-outline"></span></button>
+    <button id="tl-sync" data-tipid="tl-sync" data-tip="Keep cursors in sync" aria-label="Keep cursors in sync"><span data-ic="format-horizontal-align-center"></span></button>
+  </span>
+  <span id="tl-pbh" class="rng main-only">  <!-- play -->
+    <button id="tl-play" data-tipid="tl-play" data-tip="Play over capture" aria-label="Play over capture"><span data-ic="play"></span></button>
+    <button id="tl-speed" data-tipid="tl-speed"></button>
+  </span>
+  <span id="tl-img" class="rng main-only">  <!-- the images: what the arrows step through, HD -->
+    <button id="tl-step"></button>
+    <button id="hd-only" data-tipid="hd-only" data-tip="Only HD images" aria-label="Only HD images">HD</button>
+  </span>
+  <button id="h-help" class="pill ico-only"><span data-ic="help-circle-outline"></span></button>
+</header>
+<main>
+  <div id="error" class="err"></div>
+
+  <div class="main-only">
+  <div id="pbar-top"></div>
+  <div id="pbar" class="pcard">
+    <div class="phead">
+      <span data-ic="calendar-range"></span>
+      <span class="when" id="p-when"></span>
+      <span class="muted small" id="p-dur"></span>
+      <span id="p-match"></span>
+      <span class="grow"></span>
+      <button id="p-live" class="pbtn ico" data-tipid="p-live" aria-label="Live: the last 3 h" data-tip="Live: the last 3 h"><span data-ic="broadcast"></span></button>
+      <span id="p-pb" class="rng"></span>
+      <button class="pbtn ico p-wide d" data-tipid="p-wide-d" aria-label="Zoom out: 24 h around" data-tip="Zoom out: 24 h around"><span data-ic="magnify-minus-outline"></span></button>
+    </div>
+    <div class="prow">
+      <div class="nudge l"><button data-nudge="s" data-d="-1" data-tipid="nudge-s" data-tip="Start 1 h earlier" aria-label="Start 1 h earlier"><span data-ic="chevron-double-left"></span></button></div>
+      <div class="ptrack-wrap">
+        <div class="ptrack" id="ptrack"></div>
+        <div class="tlaxis" id="paxis"></div>
+      </div>
+      <button class="pbtn ico p-wide m" data-tipid="p-wide-m" aria-label="Zoom out: 24 h around" data-tip="Zoom out: 24 h around"><span data-ic="magnify-minus-outline"></span></button>
+      <div class="nudge r"><button data-nudge="e" data-d="1" data-tipid="nudge-e" data-tip="End 1 h later" aria-label="End 1 h later"><span data-ic="chevron-double-right"></span></button></div>
+    </div>
+  </div>
+  <div class="grid" id="cams"></div>
+
+  <h2>Journal</h2>
+  <div class="journal" id="journal"></div>
+  <div id="sess-detail" class="sessdet" hidden><div class="dlg-head" id="sess-dlg-head"></div><div id="sess-dlg-body"></div></div>
+  </div>
+
+  <div class="tools-only">
+  <section data-pane="setup" hidden>
+    <div id="setup-health"></div>
+    <div class="setup-bar">
+      <div class="seg" id="setup-mode" role="radiogroup">
+        <button data-mode="away"><span data-ic="walk"></span> Away</button>
+        <button data-mode="countdown"><span data-ic="timer-sand"></span> Countdown</button>
+        <button data-mode="night"><span data-ic="weather-night"></span> Night</button>
+      </div>
+      <span id="setup-mode-help" class="small muted"></span>
+    </div>
+    <div id="setup-house"></div>
+    <div class="grid zones" id="setup-zones"><span class="muted small">Loading…</span></div>
+    <p class="small muted setup-foot">Read from <code>vigie.yaml</code>; states are live. Click a name for its Home Assistant details. Disarmed, nothing here sets the alarm off.</p>
+  </section>
+
+  <section data-pane="settings" hidden>
+  <h2>Modes</h2>
+  <div class="card cfg">
+    <label class="tg-row"><span class="tg-ic"><span data-ic="volume-high"></span></span>
+      <span class="tg-t" data-tip="Off: the sirens are only logged and notified (&quot;would have played&quot;). Kept by Vigie across restarts."><b>Sounds</b><span class="muted small">Off: sirens are logged and notified, never played</span></span><input type="checkbox" class="switch" id="h-sounds"></label>
+    <label class="tg-row"><span class="tg-ic"><span data-ic="bullhorn"></span></span>
+      <span class="tg-t" data-tip="The alarm sound the camera speakers play when the alarm goes off (their own sirens play only ~1 s). Off: the quiet version, for tests. Applies from the next play."><b>Loud camera alarm sound</b><span class="muted small">Off: a quiet version on the camera speakers, for tests</span></span><input type="checkbox" class="switch" id="h-camera-loud"></label>
+    <label class="tg-row"><span class="tg-ic"><span data-ic="eye-off-outline"></span></span>
+      <span class="tg-t" data-tip="On: every camera goes private at each disarm, and at once while disarmed; off, they open at once while disarmed. Arming always opens them. Visitor mode doesn't touch it. Same as switch.vigie_privacy."><b>House privacy</b><span class="muted small">Camera shutters closed while disarmed, for guests</span></span><input type="checkbox" class="switch" id="h-privacy"></label>
+    <div class="tg-row"><span class="tg-ic"><span data-ic="volume-off"></span></span>
+      <span class="tg-t" data-tip="The alarm still goes off: Vigie records, checks, summarises and notifies you, but says nothing, sounds nothing and leaves lights, blinds and LEDs alone. Not the same as Sounds off (the sirens alone). A timed one never ends while the alarm is going off (+10 min each time)."><b>Silent alarm</b> <span id="h-silent-until" class="small"></span><span class="muted small">Goes off, records and notifies, without a sound</span></span>
+      <span class="tg-for"><button data-silent="60">1 h</button><button data-silent="120">2 h</button><button data-silent="180">3 h</button></span>
+      <input type="checkbox" class="switch" id="h-silent"></div>
+    <div class="tg-row"><span class="tg-ic"><span data-ic="account"></span></span>
+      <span class="tg-t" data-tip="Someone expected is in the house (the NFC card, Google Home, a visitor's code and the visitor chats' « visite » start one; only while armed). The alarm stays armed, but doors and people are recorded, never a countdown; the cameras record into the visit's own Drive folder; no LLM check or alert. A session of its own. « On » has no end; 1 / 2 / 3 h at least, then while someone moves."><b>Visitor mode</b> <span id="h-visitor-until" class="small"></span><span class="muted small">Someone expected: recorded, never a countdown</span></span>
+      <span class="tg-for"><button data-visitor="60">1 h</button><button data-visitor="120">2 h</button><button data-visitor="180">3 h</button></span>
+      <input type="checkbox" class="switch" id="h-visitor"></div>
+    <div class="tg-row g-pin-ui" hidden><span class="tg-ic"><span data-ic="lock"></span></span>
+      <span class="tg-t" data-tip="The code Google asks for at « disarm the alarm » (which turns visitor mode on for 1 h, never disarms the alarm). 4 to 8 digits, not the keypad code. Saved in secrets.yaml and applied at once."><b>Google Home PIN</b> <span id="g-pin-state" class="small muted"></span><span class="muted small">Starts a visit from Google, never disarms</span></span>
+      <span class="tg-for"><input type="text" id="g-pin" class="pin" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="new PIN"><button id="g-pin-go">Change</button></span></div>
+  </div>
+  <h2>vigie.yaml <span class="muted small">saved to the file, comments kept, applied at once</span></h2>
+  <div id="yaml-cfg"><span class="muted small">Loading settings…</span></div>
+  </section>
+
+  <section data-pane="monitor" hidden>
+  <h2>Metrics &amp; monitoring</h2>
+  <div class="grid">
+    <div class="card"><h3>Engine</h3><div id="s-engine"></div></div>
+    <div class="card"><h3>Cloud today</h3><div id="s-cloud"></div>
+      <div id="c-wa" hidden style="margin-top:6px"><div class="small"><b>WhatsApp</b></div><div id="s-wa"></div></div></div>
+    <div class="card"><h3>Cameras <span class="muted small">image requests: ok/total · median (p95)</span></h3><table id="cam-stats"></table></div>
+    <div class="card" id="c-storage"><h3>Storage <span class="muted small">by retention category · measured hourly</span></h3><div id="s-storage"></div></div>
+  </div>
+  <h3 class="sub">LLM calls <span class="muted small">every call: what was sent (prompt, images) and what came back · newest first</span>
+    <button id="calls-load" title="Reload the list"><span data-ic="refresh"></span></button></h3>
+  <div class="card calls" id="calls"><span class="muted small">loading…</span></div>
+  </section>
+
+  <section data-pane="tests" hidden>
+  <h2>Tests</h2>
+  <p class="muted small tests-intro">Check that you hear the alarm, that you are told, and that the cameras see. Each test asks before it runs.</p>
+
+  <div class="card drill">
+    <h3><span data-ic="alarm-light"></span> Rehearse a break-in <span class="risk" id="t-drill-cost">~$0.25</span></h3>
+    <p class="small muted">3 minutes of a real away alarm while the alarm stays off: captures, AI checks and summaries, 🧪 notifications on your phone, and what the alert groups would get sent to your WhatsApp test chat. No siren, voice, blinds or lights. Arming, disarming or leaving home stops it.</p>
+    <div class="trow-acts">
+      <button id="t-drill-go" class="primary"><span data-ic="play"></span> Start rehearsal</button>
+      <label class="tswitch"><input type="checkbox" class="switch" id="t-drill-cheap"> Cheaper models</label>
+      <button id="t-drill-stop" class="danger" hidden><span data-ic="close"></span> Stop</button>
+    </div>
+    <div id="t-drill-state" class="small muted drill-state"></div>
+  </div>
+
+  <div class="tpair">
+  <div>
+  <h3 class="sub"><span data-ic="volume-high"></span> Can I hear it? <span class="muted small">one sound at a time, at a low volume, even with the sirens muted</span></h3>
+  <div class="card trows" id="t-hear"></div>
+  </div>
+  <div>
+  <h3 class="sub"><span data-ic="cctv"></span> Do the cameras see? <span class="muted small">the AI's answers appear in the journal; a test capture lasts 60 s and goes to Drive, as during an alarm</span></h3>
+  <div class="card trows" id="t-cams"></div>
+  </div>
+  </div>
+
+  <h3 class="sub"><span data-ic="bell-ring-outline"></span> Will I be told?</h3>
+  <div class="card trows">
+    <div class="trow"><span class="tname">Phone <span class="muted small">a sample, marked 🧪, its buttons inactive</span></span>
+      <span class="trow-acts"><select id="t-notif"></select><button id="t-notif-go"><span data-ic="bell-ring-outline"></span> Send</button></span></div>
+    <div class="trow" id="t-wa" hidden><span class="tname">WhatsApp <span id="t-wa-st"></span></span>
+      <span class="trow-acts"><button data-svc="whatsapp_check"><span data-ic="refresh"></span> Check</button>
+      <button id="t-wa-test"><span data-ic="broadcast"></span> Message my chat</button></span>
+      <div class="tsub" id="t-wa-chats"></div></div>
+    <div class="trow needs-drive"><span class="tname">Google Drive <span class="muted small">a small file to the folder's tests sub-folder</span></span>
+      <span class="trow-acts"><button data-svc="drive_test" data-label="Drive test upload"><span data-ic="cloud-upload-outline"></span> Test upload</button></span></div>
+  </div>
+
+  <details class="tadv">
+    <summary><span data-ic="chevron-right"></span> Advanced <span class="muted small">simulations, any message, summaries, replays, privacy</span></summary>
+    <div class="card trows">
+      <div class="trow"><span class="tname">Simulate an event <span class="risk">acts for real</span>
+        <span class="muted small tsub">the engine reacts as to the real thing: depending on the alarm state, that can close the blinds, call the AI or trigger the alarm</span></span>
+        <span class="trow-acts"><select id="t-scn">
+          <option value="garden_person">Person in the garden (first sighting)</option>
+          <option value="garden_seen">Garden: still someone</option>
+          <option value="garden_empty">Garden: nobody</option>
+          <option value="person_detected">Camera detection</option>
+          <option value="human_seen">Person seen by the AI (during an alarm)</option>
+          <option value="camera_lost">Camera unreachable</option>
+          <option value="camera_back">Camera back</option>
+          <option value="siren_lost">Siren unreachable</option>
+          <option value="siren_back">Siren back</option>
+          <option value="internet_lost">Internet lost</option>
+          <option value="internet_back">Internet back</option>
+          <option value="light_on">Light switched on (during an alarm)</option>
+          <option value="contact_open">Bypassed contact opens</option>
+        </select><select id="t-scn-room"></select>
+        <button id="t-sim"><span data-ic="play"></span> Simulate</button></span></div>
+      <div class="trow"><span class="tname">Any message on any speaker</span>
+        <span class="trow-acts"><select id="t-msg"></select><select id="t-msg-spk"></select>
+        <select id="t-msg-vol"><option value="0.2">20 %</option><option value="0.1">10 %</option><option value="0.3">30 %</option><option value="0.5">50 %</option></select>
+        <button id="t-msg-go"><span data-ic="account-voice"></span> Play</button></span></div>
+      <div class="trow needs-llm"><span class="tname">Incident summary <span class="risk">AI call</span> <span class="muted small tsub">of the last 15 min of pictures, sent to your phone</span></span>
+        <span class="trow-acts"><button data-svc="summary_test" data-confirm="Ask the strong model for a summary of the last 15 min of pictures? It is notified to your phone (one AI call)."><span data-ic="brain"></span> Summarize</button></span></div>
+      <div class="trow" id="t-wa-adv" hidden><span class="tname">WhatsApp</span>
+        <span class="trow-acts"><button id="t-wa-visitor" hidden data-label="WhatsApp test (visitor chats)" data-svc="whatsapp_test" data-data='{"chat":"visitor"}' data-confirm="Send a test message in every visitor chat? Their members will see it."><span data-ic="broadcast"></span> Test the visitor chats <span class="risk">others see it</span></button>
+        <select id="t-wa-sess"></select><button id="t-wa-replay"><span data-ic="motion-play-outline"></span> Replay to my chat</button></span></div>
+      <div class="trow"><span class="tname">Camera privacy <span class="muted small tsub">all cameras at once</span></span>
+        <span class="trow-acts"><button data-svc="privacy" data-data='{"on":true,"all":true}' data-confirm="Make all cameras private?"><span data-ic="eye-off-outline"></span> All private</button>
+        <button data-svc="privacy" data-data='{"on":false,"all":true}' data-confirm="Make all cameras active?"><span data-ic="eye-outline"></span> All active</button></span></div>
+    </div>
+  </details>
+  </section>
+
+  </div>
+</main>
+<div id="toast" class="toast" hidden></div>
+<div id="tip" hidden></div>
+<dialog id="calls-dlg"><div class="dlg-head"><span class="ico"><span data-ic="robot-outline"></span></span><div class="t"><b id="calls-dlg-title">LLM</b></div>
+  <button class="dlg-close" id="calls-dlg-close"><span data-ic="close"></span></button></div><div class="dlg-body"><div class="card calls" id="calls-dlg-body"></div></div></dialog>
+<dialog id="help-dlg"><div class="dlg-head"><span class="ico"><span data-ic="help-circle-outline"></span></span><div class="t"><b>How Vigie works</b>
+  <span class="small muted">README.md</span></div><button class="dlg-close" id="help-close"><span data-ic="close"></span></button></div>
+  <div class="dlg-body"><div class="card md" id="help-body"></div></div></dialog>
+<dialog id="del-dlg"><div class="dlg-head"><span class="ico"><span data-ic="delete-outline"></span></span><div class="t"><b>Delete this session?</b>
+  <span class="small muted" id="del-dlg-sub"></span></div></div>
+  <form method="dialog" class="dlg-body del-opts">
+    <p class="small muted">Its events leave the journal. This can't be undone.</p>
+    <button value="session" class="danger"><b>Session only</b><span class="small muted">Keep its pictures: they go by the usual retention</span></button>
+    <button value="pictures" class="danger"><b>Session and pictures</b><span class="small muted">Also the capture images of its alarm on Home Assistant, and its incidents' Drive folders (to Drive's bin, 30 days to restore)</span></button>
+    <button value="cancel" autofocus><b>Cancel</b></button>
+  </form></dialog>
+<dialog id="zoom"><div id="zoom-top"></div><div class="zmedia"><div id="zoom-pz" class="zpz"><img id="zoom-img" alt="">
+  <button class="zpzreset" id="zoom-pzreset" title="Whole picture" hidden><span data-ic="magnify-minus-outline"></span> ×1</button></div><video id="zoom-vid" playsinline hidden></video><div class="zgone" id="zoom-gone" hidden></div>
+  <div class="zbot"><div class="zctl" id="zoom-ctl" hidden><button id="zc-play" aria-label="Play / pause"><span data-ic="play"></span></button>
+    <span class="zc-time" id="zc-time">0:00 / 0:00</span><input type="range" id="zc-seek" min="0" max="1000" value="0" aria-label="Position">
+    <button id="zc-mute" aria-label="Sound on / off"><span data-ic="volume-high"></span></button>
+    <button id="zc-full" aria-label="Full screen"><span data-ic="fullscreen"></span></button></div><div class="znote" id="zoom-note"></div><div class="zthumbs" id="zoom-thumbs"></div></div>
+  <div class="zbar"><span id="zoom-cap" class="zpills"></span><span style="flex:1"></span>
+  <a id="zoom-open" target="_blank" rel="noopener"><span data-ic="open-in-new"></span></a><button class="dlg-close" id="zoom-close"><span data-ic="close"></span></button></div>
+  <button class="znav prev" id="zoom-prev"><span data-ic="chevron-left"></span></button><button class="znav next" id="zoom-next"><span data-ic="chevron-right"></span></button></div></dialog>
+
+<script>
+<!-- include js/core.js -->
+<!-- include js/state.js -->
+<!-- include js/events.js -->
+<!-- include js/tooltip.js -->
+<!-- include js/header.js -->
+<!-- include js/cards.js -->
+<!-- include js/live.js -->
+<!-- include js/timeline.js -->
+<!-- include js/playback.js -->
+<!-- include js/period_bar.js -->
+<!-- include js/journal.js -->
+<!-- include js/viewer.js -->
+<!-- include js/pinchzoom.js -->
+<!-- include js/clicks.js -->
+<!-- include js/metrics.js -->
+<!-- include js/settings.js -->
+<!-- include js/setup.js -->
+<!-- include js/tests.js -->
+<!-- include js/llm_calls.js -->
+<!-- include js/docs.js -->
+<!-- include js/boot.js -->
+</script>
+</body>
+</html>

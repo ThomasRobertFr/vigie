@@ -1,0 +1,213 @@
+# Every vigie service is admin-only (services.py). The fields that list the installation's zones, sirens, speakers,
+# messages, chats or contacts are filled from vigie.yaml at setup (core/service_options.py): no installation's keys here.
+test_sounds:
+  description: Plays each sound once, whatever the mute and the silent alarm. Without targets, the entry and night zones' chimes and messages.
+  fields:
+    targets:
+      description: chime_<siren>, say_<zone with speakers> (say_garden, the garden warning, is heard outdoors), alarm_<zone> (10 s of the alarm sound on its speaker sirens).
+      required: false
+      selector:
+        text:
+check_cameras:
+  description: One camera check without any alarm (it never feeds a live incident). Without rooms, every camera whose check is on.
+  fields:
+    rooms:
+      description: Camera zones (vigie.yaml zones with a camera).
+      required: false
+      selector:
+        text:
+person_check:
+  description: One person check (llm mode) on a camera, without the alarm; the result goes to the journal.
+  fields:
+    room:
+      description: A camera zone.
+      required: true
+      selector:
+        text:
+simulate:
+  description: Injects an event into the engine, which reacts as to the real thing (it can close the blinds, call the LLM or trigger the alarm, depending on the alarm state).
+  fields:
+    scenario:
+      required: true
+      selector:
+        text:
+    room:
+      description: A camera zone, or a siren key for siren_lost / siren_back. Default - the garden zone, the first siren or the first camera.
+      required: false
+      selector:
+        text:
+    entity:
+      description: For light_on and contact_open (default - the entrance light, the first main door).
+      required: false
+      selector:
+        entity:
+mark_closed:
+  description: A door or window shown open whose "closed" Zigbee packet was lost. Sets its state to closed in Home Assistant only (the sensor isn't touched); its next packet (the real opening) sets it open again, and Vigie reacts to it as usual.
+  fields:
+    entity:
+      required: true
+      selector:
+        entity:
+          domain: binary_sensor
+garden_check:
+  description: One real garden check, fed to the garden watch if it runs.
+  fields: {}
+privacy:
+  description: Camera privacy on or off. Without rooms - off is every camera, on is every camera with house privacy on; all - every camera; rooms - those, whatever their flag.
+  fields:
+    "on":
+      required: true
+      selector:
+        boolean:
+    away:
+      required: false
+      selector:
+        boolean:
+    all:
+      required: false
+      selector:
+        boolean:
+    rooms:
+      description: Cameras with privacy (vigie.yaml privacy).
+      required: false
+      selector:
+        text:
+incident_report:
+  description: Builds the incident report (incident.html, the arm session's events with their pictures, opens from the downloaded folder) in an incident's Drive folder now. Done by itself every minute while an incident's capture runs; this is for a past incident.
+  fields:
+    folder:
+      required: true
+      example: incident_20261129_171237
+      selector:
+        text:
+capture_test:
+  description: Sends the capture's images (it runs all the time) to Drive, sub-folder test_<date>, for some seconds, as during an incident. Refused while an incident's capture runs.
+  fields:
+    rooms:
+      description: Camera zones (default - the capture's rooms).
+      required: false
+      selector:
+        text:
+    seconds:
+      required: false
+      default: 30
+      selector:
+        number:
+          min: 10
+          max: 300
+    backfill:
+      description: Minutes of images before it also sent to that folder, as at an incident's start (0, the default - none); the journal says how long it took.
+      required: false
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 120
+drive_test:
+  description: Uploads a tiny text file to the Drive alarm folder (sub-folder "tests") and notifies the result. Also runs daily at 12:00 (notifies only on failure).
+drive_cleanup:
+  description: Vigie's dated Drive sub-folders past their time (incidents after retention.keep, the others after retention.thin_until), listed in the journal, or moved to Drive's bin with apply. Runs daily with drive.cleanup true.
+  fields:
+    apply:
+      required: false
+      default: false
+      selector:
+        boolean:
+purge:
+  description: The purge of camera pictures and journal by age (vigie.yaml retention), now. Without apply, a dry run - what would be deleted, per kind, in the journal.
+  fields:
+    apply:
+      required: false
+      default: false
+      selector:
+        boolean:
+summary_test:
+  description: One incident summary now, without an alarm, from the pictures of the last 15 min (capture images, camera events); notified like a real one.
+  fields: {}
+whatsapp_test:
+  description: Sends a test message to a WhatsApp chat (only when `whatsapp:` is configured), whatever the mute and the silent alarm.
+  fields:
+    chat:
+      description: test (the owner's test chat, the default), visitor (every visitor chat) or alert (every alert group); only those configured.
+      selector:
+        text:
+whatsapp_simulate:
+  description: Sends to the WhatsApp test chat what the alert groups would have got from an arm session (the sounds on, silent alarm off), with each message's time after the alarm went off. Without a session, the latest one that went off; if none ever did, a live run (start message, a summary of the last 15 min, the disarm message).
+  fields:
+    session:
+      description: Arm session id, as in the Vigie panel's journal (session_YYYYMMDD_HHMMSS).
+      example: session_20261129_171200
+      selector:
+        text:
+whatsapp_check:
+  description: Checks the WhatsApp link (WAHA's session status) and notifies the result to your phone. Also runs at startup and daily at 12:00 (notifying only when it is down or back).
+test_message:
+  description: Plays one of the spoken messages (vigie.yaml messages) on one speaker at a test volume, whatever the mute and the silent alarm. night_door uses the first main door's name.
+  fields:
+    message:
+      description: A key of vigie.yaml messages.
+      required: true
+      selector:
+        text:
+    speaker:
+      description: A zone with speakers, or garden (the garden warning's, heard outdoors).
+      required: true
+      selector:
+        text:
+    volume:
+      description: Volume for this message only (0.05-1, default 0.2).
+      example: 0.2
+      selector:
+        number:
+          min: 0.05
+          max: 1
+          step: 0.05
+test_notification:
+  description: Sends one sample of a phone notification (its real wording and options, the title marked 🧪, its own tag, buttons that do nothing).
+  fields:
+    kind:
+      description: The notification to sample.
+      required: true
+      selector:
+        text:
+drill:
+  description: Alarm rehearsal. start runs a whole away alarm through the engine, the real alarm staying disarmed (only while disarmed) for `minutes`; captures, checks and summaries as for real, the shutters open, sirens, speech, blinds, lights and arming held back, notifications marked 🧪, the alert groups' WhatsApp posts sent to the test chat. stop ends it. Anything real (an an arm or disarm request, the person tracker, night arming) ends it at once.
+  fields:
+    action:
+      description: start or stop.
+      example: start
+      selector:
+        select:
+          options: [start, stop]
+    minutes:
+      description: Duration (2-10, default 3).
+      example: 3
+      selector:
+        number:
+          min: 2
+          max: 10
+    cheap:
+      description: The fast models for its checks and summaries instead of the strong ones, to test the rhythm.
+      example: false
+      selector:
+        boolean:
+delete_session:
+  description: Delete one finished arm session from Vigie's journal (a test alarm, say), with its events. With pictures, also the capture images of its alarm (countdown to end) and its incidents' Drive folders (to Drive's bin, 30 days to restore). The panel's session pane has a button for it.
+  fields:
+    session_id:
+      required: true
+      example: session_20261204_121256
+      selector:
+        text:
+    pictures:
+      example: false
+      selector:
+        boolean:
+vacation_run:
+  description: Run one presence-simulation scenario (vigie.yaml vacation.scenarios) now, its waits as written, whatever the alarm state. A test; each step goes to the journal.
+  fields:
+    scenario:
+      required: true
+      description: The scenario's name.
+      selector:
+        text:

@@ -1,0 +1,11 @@
+{
+  "entity": {
+    "alarm_control_panel": {
+      "alarm": {
+        "state": {
+          "armed_custom_bypass": "Visit"
+        }
+      }
+    }
+  }
+}

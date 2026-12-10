@@ -1,0 +1,6 @@
+{
+  "include": ["custom_components/vigie"],
+  "exclude": ["**/__pycache__"],
+  "pythonVersion": "3.14",
+  "typeCheckingMode": "standard"
+}

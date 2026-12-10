@@ -1,0 +1,622 @@
+  /* Bubble look, like Bubble Card: big rounded cards without borders, pill buttons,
+     round icon chips, blurred pop-ups. The colours come from HA's current theme when the panel can read it
+     (applyTheme(): the iframe is same-origin), else from these defaults (Catppuccin Latte / Mocha). */
+  :root {
+    --bg: #eff1f5; --panel: #ffffff; --text: #4c4f69; --muted: #6c6f85; --line: #ccd0da;
+    --accent: #8839ef; --ok: #40a02b; --warn: #df8e1d; --bad: #d20f39;
+    --glow-ok: #16b866; --glow-inc: #f08a24; --glow-lost: #c43d2f; --glow-ring: 2px; --glow-blur: 16px; --glow-spread: 5px; --glow-mix: 90%;
+    --r-card: 28px; --r-inner: 18px; --r-chip: 999px;
+    --font: "Roboto", system-ui, -apple-system, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #181825; --panel: #1e1e2e; --text: #cdd6f4; --muted: #a6adc8; --line: #45475a;
+      --accent: #cba6f7; --ok: #a6e3a1; --warn: #f9e2af; --bad: #f38ba8;
+      --glow-ok: #4fbf85; --glow-inc: #f5a04a; --glow-lost: #ef6a5a; --glow-ring: 1px; --glow-blur: 14px; --glow-spread: 3px; --glow-mix: 60%; }
+  }
+  :root {  /* derived, so they follow the theme */
+    --soft: color-mix(in srgb, var(--text) 7%, var(--panel));
+    --soft2: color-mix(in srgb, var(--text) 12%, var(--panel));
+    --tint: color-mix(in srgb, var(--accent) 16%, var(--panel));
+  }
+  * { box-sizing: border-box; }
+  .mdi { width: 1.2em; height: 1.2em; fill: currentColor; vertical-align: -.25em; flex: none; display: inline-block; }
+  [hidden] { display: none !important; }  /* classes with their own display (.pill) must not defeat the hidden attribute */
+  body { margin: 0; font: 14px/1.45 var(--font); background: var(--bg); color: var(--text); -webkit-font-smoothing: antialiased; }
+  header { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 16px;
+    background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    position: sticky; top: 0; z-index: 5; }
+  header .pill.ico-only { padding: 6px 9px; }
+  header button.pill { border: 0; cursor: pointer; }
+  .cfg { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; }
+  /* vigie.yaml settings (Vigie tools): saved to the file and applied live */
+  #yaml-cfg { margin-top: 12px; }
+  #yaml-cfg .grid { margin-bottom: 10px; }
+  .num-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; padding: 8px 4px; border-bottom: 1px solid color-mix(in srgb, var(--text) 7%, transparent); }
+  .num-row:last-child { border-bottom: 0; }
+  .num-row .help { grid-column: 1 / -1; }
+  .num-row .val { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .num-row input { width: 84px; text-align: right; font: inherit; padding: 4px 8px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--text) 18%, transparent); background: var(--panel); color: var(--text); }
+  .num-row input.changed { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .cfg-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .sess.more .ico { background: none; }
+  header h1 { font-size: 18px; font-weight: 600; margin: 0 8px 0 2px; display: flex; align-items: center; gap: 8px; }
+  main { padding: 6px 16px 48px; max-width: 1400px; margin: 0 auto; }
+  h2 { font-size: 17px; font-weight: 600; margin: 22px 4px 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); }
+  .card { background: var(--panel); border: 0; border-radius: var(--r-card); padding: 14px 16px; }
+  .card h3 { font-size: 15px; margin: 0 0 8px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .big { font-size: 20px; font-weight: 600; }
+  .muted { color: var(--muted); }
+  .small { font-size: 12px; }
+  .pill { display: inline-flex; align-items: center; gap: 5px; border-radius: var(--r-chip); padding: 4px 12px;
+    background: var(--soft); border: 0; font-size: 13px; white-space: nowrap; }
+  .pill.ok { color: var(--ok); background: color-mix(in srgb, var(--ok) 15%, var(--panel)); }
+  .pill.warn { color: var(--warn); background: color-mix(in srgb, var(--warn) 17%, var(--panel)); }
+  .pill.bad { color: #fff; background: var(--bad); }
+  .pill.info { color: var(--accent); background: var(--tint); }
+  header .pill { background: var(--panel); padding: 6px 14px; }
+  header .pill.ok { background: color-mix(in srgb, var(--ok) 15%, var(--panel)); }
+  header .pill.warn { background: color-mix(in srgb, var(--warn) 17%, var(--panel)); }
+  header .pill.info { background: var(--tint); }
+  header .pill.bad { background: var(--bad); }
+  header label.pill { cursor: pointer; }
+  /* Monitoring › Engine: the level ladder, then one line per stage (icon, name, what it does or would do) */
+  .eng-ladder { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-bottom: 8px; }
+  .pill.eng-off { color: var(--muted); background: transparent; border: 1px solid var(--line); padding: 3px 11px; }
+  .eng-row { display: grid; grid-template-columns: 18px 96px minmax(0, 1fr); gap: 6px; align-items: baseline; font-size: 12px; padding: 3px 0; }
+  .eng-row .mdi { width: 16px; height: 16px; align-self: start; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; background: var(--muted); }
+  .dot.ok { background: var(--ok); } .dot.warn { background: var(--warn); } .dot.bad { background: var(--bad); }
+  button { font: inherit; color: inherit; border: 0; background: var(--soft); border-radius: var(--r-chip);
+    padding: 6px 14px; cursor: pointer; transition: background .15s, color .15s; }
+  button:hover { background: var(--soft2); }
+  button.primary { background: var(--accent); color: var(--panel); }
+  button.danger { color: var(--bad); }
+  button:disabled { opacity: .4; cursor: default; }
+  select, input { font: inherit; color: inherit; background: var(--soft); border: 0; border-radius: var(--r-chip); padding: 5px 12px; outline: none; }
+  input[type=checkbox] { accent-color: var(--accent); padding: 0; }
+  /* selects drawn like the buttons (pill, same padding), with a small chevron of our own instead of the system's */
+  select { appearance: none; -webkit-appearance: none; padding: 6px 30px 6px 14px; cursor: pointer; line-height: 1.3;
+    background: var(--soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23888' d='M7.41,8.58L12,13.17L16.59,8.58L18,10L12,16L6,10L7.41,8.58Z'/%3E%3C/svg%3E") no-repeat right 10px center / 16px;
+    text-overflow: ellipsis; transition: background-color .15s; }
+  select:hover { background-color: var(--soft2); }
+  input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .bar { position: relative; height: 10px; border-radius: 5px; background: var(--soft); overflow: hidden; margin: 6px 0 2px; }
+  .bar > span { position: absolute; top: 0; bottom: 0; left: 0; background: var(--accent); border-radius: 5px; }
+  .bar > i { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--bad); }
+
+  /* ---- Camera bubbles */
+  /* a camera: its heading (room, doors), then its bubble (picture, pictures, verdict), then its timeline bubble */
+  .card.cam { background: none; padding: 0; border-radius: 0; display: flex; flex-direction: column; gap: 8px; }
+  .cam h3 { margin: 14px 0 0; padding: 0 6px; min-height: 24px; font-size: 16px; }
+  .cam h3 .emo { color: var(--muted); display: inline-flex; }
+  .cam h3 .emo .mdi { width: 20px; height: 20px; }
+  .cam h3 .name { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 8px; min-width: 0; }
+  .cam h3 .name small { font-size: 12px; font-weight: 400; color: var(--muted); }
+  .cam h3 .name small:empty { display: none; }
+  .cambox { background: var(--panel); border-radius: var(--r-card); display: flex; flex-direction: column; }
+  .cam h3 .down { color: var(--bad); font-weight: 600; }
+  /* Status on the right of the heading: camera (ping), siren, doors and windows; each an icon and its dot(s). */
+  .cam h3 .status { margin-left: auto; display: inline-flex; align-items: center; gap: 16px; padding-right: 6px; }
+  .cam h3 .grp { display: inline-flex; align-items: center; gap: 5px; color: var(--text); }
+  .cam h3 .grp > svg { width: 16px; height: 16px; flex: none; }
+  .cam h3 .grp > .dot { width: 11px; height: 11px; }
+  .cam h3 .grp.link { cursor: pointer; }
+  .dot.incident.lostnow { box-shadow: 0 0 0 2px var(--panel), 0 0 10px 4px var(--glow-lost); }
+  .cam h3 .doors { display: inline-flex; gap: 10px; align-items: center; }
+  .cam h3 .doors .dot { width: 11px; height: 11px; padding: 0; border: 0; }
+  .cam h3 .doors button.dot { cursor: pointer; }
+  .cam h3 .doors .dot.ok { cursor: default; }
+  .cam .view { position: relative; background: #000 center / cover no-repeat; border-radius: var(--r-card); }  /* the bubble's full width */  /* the previous frame sits behind the new <img> until it is painted */
+  .cam .view img { width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: var(--r-card); display: block; cursor: zoom-in; }
+  .cam .view .tag { position: absolute; left: 14px; top: 14px; background: rgba(0,0,0,.5); color: #fff; font-size: 12px;
+    border-radius: var(--r-chip); padding: 3px 10px; display: flex; align-items: center; gap: 6px;
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  .cam .noimg { width: 100%; aspect-ratio: 16/9; border-radius: var(--r-card); background: var(--soft); display: flex;
+    align-items: center; justify-content: center; color: var(--muted); font-size: 13px; text-align: center; padding: 8px; }
+  .cam .view:has(.noimg.private) .tag { background: none; backdrop-filter: none; -webkit-backdrop-filter: none; color: var(--muted); }  /* privacy: only the grey dot on the blank image */
+  .cam .noimg.ghost { background: none; color: transparent; }
+  .cam .noimg.private .mdi { width: 44px; height: 44px; opacity: .35; }  /* privacy mode: no live image, a dim eye-off */
+  .cam .view.stale > img { filter: brightness(.45) grayscale(.6); }  /* a captured camera whose pushes stopped: its last picture (no opacity: the same picture is the view's background) */
+  .cam .zonebox { padding: 12px 14px; background: var(--soft); border-radius: var(--r-card); color: var(--muted); font-size: 13px; }  /* the picture is being signed/loaded: the previous one stays visible behind */
+  .cam .view button { backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  /* ◀ ▶ sit on the picture; ⟲ goes back to live */
+  .cam .view button.step { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(0,0,0,.45); color: #fff;
+    border-radius: 50%; width: 34px; height: 34px; padding: 0; line-height: 34px; font-size: 13px; opacity: .6; transition: opacity .15s, background .15s; }
+  .cam .view:hover button.step { opacity: 1; }
+  .cam .view button.step:hover:not(:disabled) { background: rgba(0,0,0,.75); }
+  .cam .view button.step:disabled { opacity: 0; pointer-events: none; }
+  .cam .view button.step.prev { left: 12px; } .cam .view button.step.next { right: 12px; }
+  .cam .view button.tolive { position: absolute; right: 14px; top: 14px; background: rgba(0,0,0,.5); color: #fff;
+    font-size: 14px; line-height: 1.3; padding: 2px 9px; }
+  .cam .view button.tolive:hover { background: rgba(0,0,0,.8); }
+  .cam .view a.vid { position: absolute; left: 14px; bottom: 14px; background: rgba(0,0,0,.5); color: #fff; font-size: 12px;
+    padding: 3px 11px; border-radius: var(--r-chip); text-decoration: none; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  .cam .view a.vid:hover { background: rgba(0,0,0,.8); }
+  .cam .evpill { display: inline-flex; align-items: center; gap: 6px; background: rgba(0,0,0,.5); color: #fff; font-size: 12px;
+    border-radius: var(--r-chip); padding: 3px 11px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); white-space: nowrap; }
+  .cam .view > .evpill, .cam .view > .evpills { position: absolute; left: 14px; bottom: 14px; }
+  .cam .evpills { display: flex; gap: 6px; flex-wrap: wrap; }
+  .cam .evpill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c, transparent); flex: none; }
+  .cam .evpill.st-human { --c: var(--st-human); } .cam .evpill.st-likely_human { --c: var(--st-likely_human); }
+  .cam .evpill.st-possible_human { --c: var(--st-possible_human); } .cam .evpill.st-pet { --c: var(--st-pet); }
+  .cam .evpill.st-contact { --c: var(--st-contact); } .cam .evpill.st-tamper { --c: var(--st-tamper); } .cam .evpill.st-area { --c: var(--st-area); }
+  .cam .evpill.st-false_positive { --c: var(--st-false_positive); } .cam .evpill.st-trace { --c: var(--st-trace); }
+  .cam .evpill.st-pending { --c: var(--st-pending); } .cam .evpill.warn { --c: var(--warn); } .cam .evpill.bad { --c: var(--bad); }
+  .cam .evpill.plain::before { display: none; }
+  .cam .evpill.livehd.off { display: none; }  /* the live HD pill: shown by paintLive while the picture is an HD frame */
+  .cam .row { display: flex; flex-wrap: wrap; gap: 4px; }
+  .cam .row:not(:has(*)) { display: none; }
+  .verdict { font-size: 12.5px; }
+
+  /* ---- Timelines: a bubble of their own (one vertical line per camera event, coloured by status; left = now - hours) */
+  :root { --st-human: var(--bad); --st-likely_human: #ec7a2c; --st-possible_human: #d9b21f; --st-pet: #9a6be0;
+    --st-false_positive: var(--ok); --st-trace: color-mix(in srgb, var(--muted) 70%, var(--panel)); --st-pending: var(--accent); --st-contact: #1aa3b5; --st-tamper: #e8590c;
+    --st-area: color-mix(in srgb, #7b61ff 55%, var(--panel)); }
+  .tlb > .tl { height: 28px; border-radius: 12px; background-color: var(--panel); }  /* the rounded box is the timeline itself, the hours under it */
+  .tlb > .tlaxis { margin: 3px 0 0; }
+  .tl { position: relative; height: 26px; overflow: hidden; }
+  /* Every tick stands on the timeline's bottom edge, its height saying how much it matters: an event
+     (all the height), a minor one (trace, false positive, area: 11 px), a sensor's key point (6 px, grey) */
+  .tl .m { position: absolute; top: 0; bottom: 0; width: 9px; margin: 0 0 0 -4px; padding: 0; border: 0; border-radius: 0;
+    background: none; cursor: pointer; }
+  .tl .m::before { content: ""; position: absolute; left: 3px; top: 4px; bottom: 0; width: 3px; border-radius: 2px 2px 0 0;
+    background: var(--c); }
+  .tl .m.minor::before { top: auto; height: 11px; }
+  .tl .m:hover::before { left: 2px; width: 5px; top: 1px; }
+  .tl .m.minor:hover::before { top: auto; height: 14px; }
+  .tl .m.pending::before { animation: live 1.4s ease-in-out infinite; }
+  .tl .m.sel { background: color-mix(in srgb, var(--accent) 28%, transparent); border-radius: 4px; }
+  .tl .m.sel::before { top: 1px; }
+  .tl .m.minor.sel::before { top: auto; }
+  /* the capture (all the time; thinned after retention.full): a click anywhere on the timeline (not on a
+     marker) shows the image nearest that moment; where it has none (privacy mode, camera unreachable, purged): grey
+     hatching; the frame shown: a line */
+  .tl[data-room] { cursor: pointer; }
+  .tl .capgap { position: absolute; top: 4px; bottom: 4px; border-radius: 3px;
+    background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--text) 16%, transparent) 0 2px, transparent 2px 6px); }
+  .tl .capcur { position: absolute; top: 1px; bottom: 1px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--accent); pointer-events: none; }
+  /* the zone's presence sensors (a camera's own detection, a PIR…): a key point per pulse, among the events, under them */
+  :is(.tl, .ptrack) .mk { position: absolute; bottom: 0; height: 13px; width: 7px; margin-left: -3px; cursor: pointer; }
+  :is(.tl, .ptrack) .mk::before { content: ""; position: absolute; left: 2px; bottom: 0; width: 3px; height: 6px; border-radius: 2px 2px 0 0;
+    background: color-mix(in srgb, var(--text) 10%, transparent); }  /* faint: where pulses pile up, they add up to a brighter patch */
+  :is(.tl, .ptrack) .mk:hover::before { background: color-mix(in srgb, var(--text) 85%, transparent); left: 1px; width: 5px; height: 9px; }
+  .tlaxis { position: relative; height: 15px; font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; margin: 0 0 2px; }
+  .tlaxis span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; line-height: 14px; }
+  .tlaxis span.tick { width: 1px; height: 4px; background: var(--muted); opacity: .5; transform: none; }
+  .tlaxis span.last { transform: translateX(-100%); }
+  .tlaxis span.edge-l { transform: none; }
+  .tlaxis span.day { font-weight: 600; color: var(--text); }
+  /* the spans under each camera's timeline: armed, visitor mode, incident (drawn in that order) */
+  :root { --span-armed: color-mix(in srgb, var(--accent) 50%, transparent); --span-visit: #2a9fd6; --span-visit-alarm: #1f5fa8; }
+  .tl .span { position: absolute; bottom: 0; height: 3px; min-width: 2px; border-radius: 2px; background: var(--c); pointer-events: none; }
+  /* a zone timeline's sessions, as on the period bar: a tinted band under a coloured line; visitor mode inside one: that line */
+  .tl .ss { position: absolute; top: 0; bottom: 0; pointer-events: none; background: color-mix(in srgb, var(--c) 15%, transparent);
+    border-top: 3px solid color-mix(in srgb, var(--c) 75%, transparent); }
+  .tl .vs { position: absolute; top: 0; height: 3px; pointer-events: none; background: var(--span-visit); }
+  /* an incident on a zone's timeline: stripes under the markers */
+  .tl .inc { position: absolute; top: 0; bottom: 0; pointer-events: none;
+    background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 16%, transparent) 0 4px, transparent 4px 8px); }
+
+  /* ---- The header's range switch: the last N hours | a period (#pbar) */
+  .rng { display: inline-flex; align-items: stretch; background: var(--panel); border-radius: var(--r-chip); padding: 3px; gap: 2px; }
+  .rng > label, .rng > button { line-height: 1.2; display: inline-flex; align-items: center; gap: 4px; border-radius: var(--r-chip); padding: 3px 10px; font-size: 13px; background: none; cursor: pointer; }
+  .rng > button:hover { background: var(--soft); }
+  .rng > .on, .rng > button.on:hover { background: var(--tint); color: var(--accent); }
+  #tl-speed { padding: 3px 8px 3px 2px; min-width: 40px; justify-content: center; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--muted); }  /* next to ▶: a click cycles */
+  #tl-speed:hover { color: var(--text); }
+  #tl-speed.playing { color: var(--accent); }
+  .rng > button:disabled { opacity: .35; cursor: default; background: none; }
+
+  /* ---- Period bar (above the cameras): sessions as bands, incidents as stripes, every camera event as a tick,
+     the period as a window with two handles; the bar's zoom follows the period (re-fitted when a drag ends).
+     Pinned (.pinned: the header's ⟷ button, once in period mode), it sticks under the header (--hdr-h, kept by JS),
+     with a shadow once it has stuck (.stuck). */
+  .pcard { background: var(--panel); border-radius: var(--r-card); padding: 10px 14px 4px; margin: 2px 0 6px; }
+  #pbar.pinned { position: sticky; top: calc(var(--hdr-h, 56px) + 6px); z-index: 4; overflow-anchor: none; }
+  #pbar.stuck { box-shadow: 0 6px 16px -6px rgba(0,0,0,.35); }
+  .rng > button.on.pinned, .rng > button.on.pinned:hover { background: var(--accent); color: var(--panel); }
+  .p-wide.m { display: none; }
+  .phead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 2px 6px; }
+  .phead > .mdi { color: var(--muted); }
+  .phead .when { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .phead .grow { flex: 1; }
+  .pbtn { padding: 4px 9px; background: none; }
+  .pbtn:hover { background: var(--soft); }
+  .pbtn.ico { padding: 4px 7px; line-height: 0; color: var(--muted); }  /* icon only (live, zoom), its tooltip says what */
+  .pbtn.ico .mdi { width: 20px; height: 20px; }
+  .pbtn.ico:hover { color: var(--text); }
+  .pbtn.on, .pbtn.on:hover { background: var(--tint); color: var(--accent); }  /* live: on the live preset */
+  .prow { display: flex; align-items: flex-start; gap: 8px; }  /* the extend buttons (28 px, as the bar) level with the bar, whatever is under it */
+  .nudge { display: flex; flex: none; }  /* one button each side: extend the period (the end's is greyed while live) */
+  .nudge button { display: inline-flex; align-items: center; justify-content: center; padding: 4px 6px; min-width: 34px; min-height: 28px; }
+  .ptrack-wrap { flex: 1; min-width: 0; }
+  .ptrack-wrap .tlaxis { margin: 2px 0 0; }
+  .ptrack { position: relative; height: 28px; border-radius: 12px; background: var(--soft); overflow: hidden; touch-action: none;
+    user-select: none; -webkit-user-select: none; cursor: crosshair; }
+  .ptrack .future { position: absolute; top: 0; bottom: 0; right: 0;
+    background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--text) 6%, transparent) 0 3px, transparent 3px 7px); }
+  .ptrack .nowl { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--accent); opacity: .7; }
+  .ptrack .mid { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px dashed color-mix(in srgb, var(--text) 30%, transparent); }
+  .ptrack .sb { position: absolute; top: 0; bottom: 0; cursor: pointer; background: color-mix(in srgb, var(--c) 15%, transparent);
+    border-top: 3px solid color-mix(in srgb, var(--c) 75%, transparent); }
+  .ptrack .sb:hover { background: color-mix(in srgb, var(--c) 24%, transparent); }
+  :is(.ptrack .sb, .tl .ss) .nm { position: absolute; left: 6px; top: 1px; font-size: 10px; line-height: 12px; white-space: nowrap; overflow: hidden; max-width: calc(100% - 10px);
+    color: color-mix(in srgb, var(--c) 80%, var(--text)); display: flex; align-items: center; gap: 3px; pointer-events: none; }
+  .ptrack .vb { position: absolute; bottom: 8px; height: 3px; min-width: 3px; border-radius: 2px; background: var(--span-visit); pointer-events: none; }
+  .ptrack .ib { position: absolute; top: 12px; bottom: 11px; min-width: 4px; border-radius: 3px; pointer-events: none;
+    background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 60%, transparent) 0 3px, color-mix(in srgb, var(--c) 30%, transparent) 3px 6px);
+    box-shadow: inset 0 0 0 1px var(--c); }
+  /* every zone's events: standing on the bar's bottom edge (the period window's line over their foot), under the sessions'
+     names; a ring parts close ticks */
+  .ptrack .ev { position: absolute; bottom: 0; width: 3px; margin-left: -1.5px; height: 13px; border-radius: 2px 2px 0 0; background: var(--c); pointer-events: none;
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--soft) 70%, transparent); }
+  .ptrack .ev.minor { height: 8px; width: 2px; margin-left: -1px; box-shadow: none; }
+  /* in a camera's viewer the bar is its zone's timeline (the page's height): the zone's events as markers (a click opens one; a click
+     elsewhere, not a drag, shows the capture at that moment), the capture's gaps hatched, the image shown a line */
+  .ptrack.zt { cursor: pointer; }
+  #pbar.zfit #paxis { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; padding-bottom: 4px; }  /* the fitted viewer: drag to slide the period */
+  #pbar.zfit #paxis:active { cursor: grabbing; }  /* the zone's sensors under it, as on the card (empty outside the viewer) */
+  .ptrack.zt .sb { cursor: pointer; }
+  .ptrack .zm { position: absolute; top: 0; bottom: 0; width: 11px; margin-left: -5px; cursor: pointer; border-radius: 4px; }
+  .ptrack .zm::before { content: ""; position: absolute; left: 4px; bottom: 0; height: 18px; width: 3px; border-radius: 2px 2px 0 0; background: var(--c); }  /* on the bar's bottom edge, as the cards' */
+  .ptrack .zm.minor::before { height: 11px; }
+  .ptrack .zm:hover::before { left: 3px; width: 5px; height: 22px; }
+  .ptrack .zm.minor:hover::before { height: 14px; }
+  .ptrack .zm.pending::before { animation: live 1.4s ease-in-out infinite; }
+  .ptrack .zm.sel { background: color-mix(in srgb, var(--accent) 28%, transparent); }
+  .ptrack .capgap { position: absolute; top: 12px; bottom: 2px; border-radius: 3px; pointer-events: none;
+    background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--text) 16%, transparent) 0 2px, transparent 2px 6px); }
+  .ptrack .capcur { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--accent); pointer-events: none; }
+  .ptrack .dim { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--panel) 62%, transparent); pointer-events: none; }
+  .ptrack .win { position: absolute; top: 0; bottom: 0; cursor: grab; box-shadow: inset 0 2px 0 var(--accent), inset 0 -2px 0 var(--accent); }
+  .ptrack .win:active { cursor: grabbing; }
+  .ptrack .h { position: absolute; top: 0; bottom: 0; width: 28px; margin-left: -14px; cursor: ew-resize; display: flex; justify-content: center; outline: none; }
+  .ptrack .h::before { content: ""; width: 4px; height: 100%; background: var(--accent); }
+  .ptrack .h::after { content: ""; position: absolute; top: 50%; transform: translateY(-50%); width: 10px; height: 18px; border-radius: 5px;
+    background: var(--accent); box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+  .ptrack .h.snap::after { background: var(--ok); }
+  .ptrack .h.off::after { opacity: .5; }
+  .ptrack .h:focus-visible::after { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent); }
+  .ptrack .bubble { position: absolute; top: 3px; transform: translateX(-50%); background: var(--accent); color: var(--panel); font-size: 11px;
+    font-weight: 600; padding: 1px 7px; border-radius: 99px; pointer-events: none; white-space: nowrap; z-index: 2; font-variant-numeric: tabular-nums; }
+  #p-pb:empty { display: none; }
+  .when .ds { display: none; }
+  @media (max-width: 700px) {
+    /* Phones: the header on one line (no help; play stays there), sync and speed in the period card's title
+       line (moved there by placePlayback), the period's text compact (short day, no duration) */
+    header { gap: 6px; padding: 8px 10px; flex-wrap: nowrap; }
+    header .pill.ico-only { padding: 5px 8px; }
+    #h-help { display: none; }
+    .phead { gap: 6px; flex-wrap: nowrap; }
+    .phead > .mdi, #p-dur, #p-match, .when .pill .mdi { display: none; }
+    .phead .when { white-space: nowrap; }
+    .when .dl { display: none; }
+    .when .ds { display: inline; }
+    #p-pb { background: none; padding: 0; }
+    #p-pb > button { padding: 3px 6px; }
+    #tl-rng > button, #tl-pbh > button, #tl-img > button { padding: 3px 8px; }
+    .prow { flex-wrap: wrap; }
+    .ptrack-wrap { order: -1; flex-basis: 100%; }
+    .nudge { margin: 0 0 4px; }
+    .p-wide.d { display: none; }
+    .p-wide.m { display: inline-flex; margin: 0 auto 4px; }  /* below the bar, between the two extend buttons */
+  }
+
+  /* Session band (in the session pop-up): one lane per camera plus the alarm lane, sharing one time axis */
+  .sband { background: var(--soft); border-radius: var(--r-inner); padding: 8px 12px 4px; margin: 0 0 12px; }
+  .sb-row { display: flex; align-items: center; gap: 8px; margin: 2px 0; }
+  .sb-lab { width: 74px; flex: none; text-align: right; font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sb-row .tl, .sb-row .tlaxis { flex: 1; min-width: 0; }
+  .sb-row .tl { height: 22px; background-color: color-mix(in srgb, var(--panel) 55%, transparent); border-radius: 6px; }
+
+  table { border-collapse: collapse; width: 100%; }
+  td, th { text-align: left; padding: 6px 8px; border-bottom: 1px solid color-mix(in srgb, var(--text) 8%, transparent); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; }
+  tr.now td { background: var(--tint); }
+
+  /* ---- Journal: one bubble per session; its events open in a pop-up */
+  .journal { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+  .journal > .muted { padding: 4px; }
+  .sess { background: var(--panel); border-radius: var(--r-card); padding: 10px 14px 10px 10px; cursor: pointer; display: flex; gap: 12px;
+    align-items: flex-start; transition: background .15s, transform .15s; border: 0; text-align: left; width: 100%; }
+  .sess:hover { background: color-mix(in srgb, var(--text) 4%, var(--panel)); }
+  .sess:active { transform: scale(.99); }
+  .sess.sel { background: var(--tint); box-shadow: 0 0 0 2px var(--accent); }
+  .sess.sel .ico { background: var(--panel); color: var(--accent); }
+  .sessdet { margin-top: 34px; }
+  .sessdet .dlg-head { padding: 0 4px 10px; }
+  .sess .ico { width: 42px; height: 42px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-size: 19px; background: var(--soft); }
+  .sess.s-active .ico { background: var(--tint); }
+  .sess.s-bad .ico { background: color-mix(in srgb, var(--bad) 22%, var(--panel)); }
+  .sess.s-warn .ico { background: color-mix(in srgb, var(--warn) 22%, var(--panel)); }
+  .sess.s-visit .ico { background: color-mix(in srgb, var(--span-visit) 22%, var(--panel)); }
+  .pill.visit { color: #fff; background: var(--span-visit); }
+  .sess-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+  .sess-top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+  .sess-top b { font-size: 14.5px; }
+  .sess-counts { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+  .pill.sm { font-size: 11.5px; padding: 2px 9px; }
+  .tl-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 10px; }
+  .tl-bar button { padding: 4px 12px; font-size: 13px; }
+  .tl-bar button.on { background: var(--accent); color: var(--panel); }
+  .tl-item { display: flex; gap: 12px; padding: 8px 6px; border-bottom: 1px solid color-mix(in srgb, var(--text) 7%, transparent); align-items: flex-start; border-radius: 12px; }
+  .tl-item:last-child { border-bottom: 0; }
+  .tl-item.detail { opacity: .7; }
+  .tl-item time { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 12px; padding-top: 2px; }
+  .tl-main { flex: 1; min-width: 0; }
+  .tl-head { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+  .tl-imgs { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .tl-imgs img { height: 64px; aspect-ratio: 16/9; object-fit: cover; border-radius: 10px; cursor: zoom-in; background: var(--soft); }
+  .tl-item.new { animation: flash 2s ease-out; }
+  @keyframes flash { from { background: var(--tint); } to { background: transparent; } }
+
+  /* Tests: the rehearsal card, then a row per zone / camera / channel, Advanced folded */
+  .tests-intro { margin: -4px 4px 12px; }
+  .card.drill h3 .mdi { width: 1.4em; height: 1.4em; color: var(--accent); }
+  .card.drill p { margin: 0 0 10px; max-width: 70ch; }
+  .trows { padding: 4px 16px; }
+  .trow { display: flex; gap: 8px 12px; align-items: center; flex-wrap: wrap; padding: 8px 0; border-top: 1px solid color-mix(in srgb, var(--text) 6%, transparent); }
+  .trow:first-child { border-top: 0; }
+  .tpair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(550px, 100%), 1fr)); column-gap: 16px; align-items: start; }
+  .tname { flex: 1 1 200px; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .tname .tsub, .trow > .tsub { flex-basis: 100%; }
+  .trow-acts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .trow-acts select { max-width: 320px; }
+  .tres { display: inline-flex; gap: 6px; align-items: center; }
+  .tres:empty { display: none; }
+  .drill-state { margin-top: 8px; } .drill-state:empty { display: none; }
+  .tswitch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; margin-left: 6px; }
+  .risk { font-size: 11px; font-weight: 500; color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, var(--panel)); border-radius: 6px; padding: 1px 7px; }
+  .tadv { margin-top: 18px; }
+  .tadv > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 4px 8px; font-weight: 600; }
+  .tadv > summary::-webkit-details-marker { display: none; }
+  .tadv > summary > .mdi { transition: transform .15s; }
+  .tadv[open] > summary > .mdi { transform: rotate(90deg); }
+  .tadv > summary .muted { font-weight: 400; }
+  .err { color: var(--bad); white-space: pre-wrap; }
+  .toast { position: fixed; bottom: 16px; right: 16px; background: var(--panel); border-radius: 18px; padding: 10px 16px;
+    box-shadow: 0 8px 28px rgba(0,0,0,.22); max-width: 420px; z-index: 40; }
+  .calls .call { border-bottom: 1px solid color-mix(in srgb, var(--text) 7%, transparent); padding: 6px 0; font-size: 13px; }
+  .calls .call summary { cursor: pointer; }
+  .calls pre { white-space: pre-wrap; word-break: break-word; font-size: 12px; background: var(--soft); padding: 8px 10px;
+    border-radius: 12px; margin: 4px 0; max-height: 320px; overflow-y: auto; }
+  .calls .imgs { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0; }
+  .calls .imgs img { width: 220px; max-width: 45%; border-radius: 10px; cursor: zoom-in; }
+
+  /* ---- Pop-ups (bubble-card pop-up style): blurred backdrop, big radius */
+  dialog { border: 0; border-radius: 32px; background: var(--bg); color: var(--text); width: min(960px, 96vw); max-height: 90vh;
+    padding: 0; box-shadow: 0 20px 60px rgba(0,0,0,.35); overflow: hidden; }
+  dialog[open] { display: flex; flex-direction: column; animation: pop .18s ease-out; }
+  dialog::backdrop { background: rgba(0,0,0,.35); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  @keyframes pop { from { transform: translateY(12px) scale(.98); opacity: 0; } to { transform: none; opacity: 1; } }
+  .dlg-head { display: flex; align-items: center; gap: 10px; padding: 14px 16px 10px 18px; flex-wrap: wrap; }
+  .dlg-head .ico { width: 42px; height: 42px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-size: 19px; background: var(--panel); }
+  .dlg-head .t { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; flex: 1; }
+  .dlg-head .t b { font-size: 16px; }
+  .dlg-close { width: 36px; height: 36px; padding: 0; border-radius: 50%; background: var(--panel); flex: none; font-size: 15px; }
+  .dlg-body { padding: 0 16px 16px; overflow-y: auto; }
+  .dlg-body > .card { padding: 12px 14px; }
+  /* Deleting a session: three stacked choices */
+  #del-dlg { width: min(480px, 94vw); }
+  .del-opts { display: flex; flex-direction: column; gap: 8px; }
+  .del-opts p { margin: 0 2px 4px; }
+  .del-opts button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 10px 16px; border-radius: 18px; }
+  .del-opts button[value="cancel"] { align-items: center; }
+  /* The media viewer */
+  #zoom { width: min(1100px, 96vw); background: var(--panel); border-radius: 28px; overflow-y: auto; overscroll-behavior: contain; }  /* the whole viewer scrolls, not just its text */
+  #zoom[open] { display: flex; flex-direction: column; }
+  .zmedia { position: relative; background: #000; flex: none; }
+  .zpz > img, .zmedia > video { display: block; width: 100%; max-height: 78vh; object-fit: contain; background: #000; }
+  .zmedia > video { aspect-ratio: 16/9; }  /* its frame before the clip loads */
+  /* missing (a 404): a grey block, the picture's frame, instead of the browser's broken image */
+  .zmedia > .zgone { display: flex; width: 100%; aspect-ratio: 16/9; max-height: 78vh; align-items: center; justify-content: center;
+    background: var(--soft); color: var(--muted); font-size: 14px; text-align: center; padding: 16px; }
+  .zmedia > .zgone[hidden], .zmedia > .gone { display: none; }
+  .zth.gone { display: inline-block; cursor: default; }
+  #zoom:not(.cam) :is(.zpz > img, .zmedia > video) { max-height: 90vh; }
+  /* the picture's zoom (pinchzoom.js): the box clips it; pinch and double-tap are ours, so the box lets the browser
+     scroll vertically only, and nothing at all while zoomed (a drag pans) */
+  .zpz { position: relative; overflow: hidden; touch-action: pan-y; }
+  .zpz.pzon { touch-action: none; cursor: grab; }
+  .zpz.pzon:active { cursor: grabbing; }
+  :is(.zpz, .cam .view) > img { transform-origin: 0 0; -webkit-user-drag: none; user-select: none; }
+  :is(.zpz, .cam .view) > img.pz-anim { transition: transform .2s ease; }
+  .cam .view.pzon { overflow: hidden; touch-action: none; }  /* a zoomed card: its picture clipped to the card's rounded box */
+  .zpz.pzon { background: #000; }  /* grown taller than the picture (a phone held upright): black around it */
+  .zpz.pz-anim { transition: height .2s ease; }
+  .zpzreset { z-index: 1; position: absolute; top: 12px; left: 50%; transform: translateX(-50%); border-radius: var(--r-chip); padding: 4px 12px;
+    font-size: 13px; display: inline-flex; align-items: center; gap: 4px; border: 0; cursor: pointer; background: rgba(0,0,0,.5); color: #fff; }
+  .cam .view .zpzreset { top: 14px; font-size: 12px; }
+  .zpzreset[hidden] { display: none; }
+  /* a camera's viewer (.cam): two boxes, a gap between them: the period bar in its usual card (play, speed and HD in its
+     title; no sync: one camera), the zone's timeline; under it the picture with what goes over it */
+  #zoom.cam { background: none; border-radius: 0; box-shadow: none; gap: 10px; overflow-x: hidden; }
+  #zoom-top { flex: none; }
+  #zoom-top:empty { display: none; }
+  #zoom #pbar { position: static; box-shadow: none; margin: 0; }
+  #zoom #tl-sync { display: none; }
+  #zoom.cam .zmedia { border-radius: 28px; overflow: hidden; }
+  @media (min-aspect-ratio: 3/4) { #zoom.cam :is(.zpz > img, .zmedia > video) { max-height: 72vh; } }
+  /* swipe surfaces: a horizontal swipe steps, vertical scrolling and pinch-zoom stay the browser's */
+  .zmedia { touch-action: pan-y pinch-zoom; }
+  .cam .view { touch-action: pan-y; }  /* its pinch is ours (pinchzoom.js) */
+  #zoom .zbar { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: 8px; padding: 10px 12px 10px 16px;
+    color: #fff; background: linear-gradient(rgba(0,0,0,.55), transparent); font-size: 13px; pointer-events: none; }
+  #zoom .zbar > * { pointer-events: auto; }
+  #zoom .zpills { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  #zoom .zp { background: rgba(0,0,0,.5); color: #fff; font-size: 13px; border-radius: var(--r-chip); padding: 4px 12px; border: 0; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  #zoom button.zp { cursor: pointer; }
+  /* a count in a button (LLM 2): a small round badge, tinted with the button's own text colour */
+  .nb { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; margin-left: 2px;
+    border-radius: 9px; font-size: 11px; font-weight: 600; line-height: 1; vertical-align: middle; background: color-mix(in srgb, currentColor 20%, transparent); }
+  /* over the picture's bottom, inset like the pills: the event's text (closed: one line, no box, half the width; a click
+     opens it), then the thumbnails in a dark box just their size. The open text gets the same box, joined to the
+     thumbnails' (no radius where they meet), so the two read as one. */
+  #zoom .zbot { position: absolute; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: end; column-gap: 8px;
+    justify-items: start; padding: 0 12px 12px; }  /* the text across, then the thumbnails and, right of them, a clip's controls */
+  #zoom .znote { grid-row: 1; grid-column: 1 / -1; }
+  #zoom .zthumbs { grid-row: 2; grid-column: 1; }
+  #zoom .zctl { grid-row: 2; grid-column: 2; justify-self: stretch; }
+  #zoom .zbot:not(:has(.zthumbs:not(:empty), .znote:not(:empty), .zctl:not([hidden]))) { display: none; }
+  /* a clip's controls: the first row of the stack, a dark pill like the thumbnails' box */
+  #zoom .zctl { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; padding: 4px 12px 4px 4px; border-radius: 99px; color: #fff;
+    font-size: 12px; font-variant-numeric: tabular-nums; background: rgba(0,0,0,.55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  #zoom .zctl[hidden] { display: none; }
+  #zoom .zbot .zctl button { width: 34px; height: 34px; padding: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: none; flex: none; }
+  #zoom .zbot .zctl button:hover { background: rgba(255,255,255,.15); }
+  #zoom .zbot .zctl button[hidden] { display: none; }
+  #zoom .zctl .mdi { width: 20px; height: 20px; }
+  #zoom .zctl input { flex: 1; min-width: 0; accent-color: var(--accent); cursor: pointer; }
+  #zoom .zmedia > video { cursor: pointer; }
+  #zoom .znote { min-width: 0; max-width: 50%; padding: 10px 12px; color: #fff; font-size: 13px; line-height: 1.45; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    text-shadow: 0 1px 2px rgba(0,0,0,.9), 0 0 8px rgba(0,0,0,.7); }  /* readable on any picture without a box */
+  #zoom .znote.open, #zoom .zthumbs { background: rgba(0,0,0,.55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  #zoom .znote.open { justify-self: stretch; max-width: none; white-space: normal; border-radius: 18px; text-shadow: none; }
+  #zoom .znote:has(+ .zthumbs:not(:empty)) { padding-bottom: 4px; }
+  #zoom .znote.open:has(+ .zthumbs:not(:empty)) { border-bottom-left-radius: 0; }
+  #zoom .zthumbs { max-width: 100%; padding: 6px; border-radius: 16px; }
+  #zoom .znote + .zthumbs { padding-top: 4px; }  /* the same closed or open, so the thumbnails don't move */
+  #zoom .znote.open + .zthumbs { border-top-left-radius: 0; border-top-right-radius: 0; }
+  #zoom .znote.fits:not(.open) { cursor: default; }  /* one line, all shown: nothing to open */
+  #zoom .znote:empty { display: none; }
+  #zoom .zbar a { color: #fff; text-decoration: none; padding: 4px 8px; }
+  #zoom .zmedia button { background: rgba(0,0,0,.5); color: #fff; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  #zoom .zmedia button:hover { background: rgba(0,0,0,.8); }
+  #zoom .znav { position: absolute; top: 50%; transform: translateY(-50%); width: 42px; height: 42px; border-radius: 50%; padding: 0; font-size: 16px; }
+  #zoom .znav.prev { left: 12px; } #zoom .znav.next { right: 12px; }
+  .zthumbs { display: flex; justify-content: flex-start; gap: 8px; padding: 4px 16px 14px; overflow-x: auto; flex: none; }  /* room around the selected one's outline */
+  .zthumbs:empty { display: none; }
+  /* A tall, narrow screen (a phone held upright): a taller viewer, the pills and the text under the picture */
+  @media (max-aspect-ratio: 3/4) {
+    #zoom { height: 96dvh; max-height: 96dvh; }
+    #zoom .zmedia { display: grid; grid-template-columns: minmax(0, 1fr); }  /* row 1: the picture and its arrows (their containing block), 2: the pills, 3: the text */
+    #zoom .zmedia > :is(.zpz, video, .zgone), #zoom .znav { grid-row: 1 / 2; grid-column: 1 / 2; }  /* both lines: an absolute item's "auto" end is the padding edge, not row 1's */
+    #zoom :is(.zpz > img, .zmedia > video), #zoom:not(.cam) :is(.zpz > img, .zmedia > video) { max-height: 72dvh; }
+    #zoom.cam { height: auto; }  /* the two boxes as tall as they are */
+    #zoom .zbar { display: contents; }
+    #zoom .zbar > span:not(.zpills) { display: none; }
+    #zoom-close, #zoom-open { position: absolute; top: 8px; width: 36px; height: 36px; padding: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+    #zoom-close { right: 8px; } #zoom-open { right: 52px; background: rgba(0,0,0,.5); }
+    #zoom .zpills { grid-row: 2; padding: 12px 14px 0; background: var(--panel); }
+    #zoom .zbot { position: static; grid-row: 3; padding: 0; display: flex; flex-direction: column; align-items: stretch; background: var(--panel); }  /* a clip's controls, the text, then the thumbnails */
+    #zoom .znote, #zoom .znote.open, #zoom .znote:has(+ .zthumbs:not(:empty)), #zoom .znote.open:has(+ .zthumbs:not(:empty)) { max-width: none; padding: 8px 14px 6px; margin: 0; border-radius: 0;
+      background: none; backdrop-filter: none; -webkit-backdrop-filter: none; color: var(--text); white-space: normal; text-overflow: clip; cursor: default; text-shadow: none; }
+    #zoom .zctl { margin: 8px 14px 0; }  /* under the pills, before the text */
+    #zoom .zthumbs, #zoom .znote + .zthumbs, #zoom .znote.open + .zthumbs { padding: 6px 14px 0; border-radius: 0; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+    #zoom .zmedia { background: var(--panel); padding-bottom: 14px; }  /* the same margin under the last row (pills, text or thumbnails) */
+  }
+  .zth { height: 54px; aspect-ratio: 16/9; object-fit: cover; border-radius: 10px; cursor: pointer; opacity: .55; flex: none;
+    outline: 2px solid transparent; background: var(--soft); transition: opacity .15s; }
+  .zth:hover { opacity: .85; } .zth.on { opacity: 1; outline-color: var(--accent); }
+  .zth.zv { position: relative; display: inline-block; overflow: hidden; background: #000; }
+  .zth.zv video { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+  .zth.zv b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 16px;
+    background: rgba(0,0,0,.3); }
+  /* "?" pop-up: the rendered doc */
+  .md { line-height: 1.55; font-size: 14px; padding: 6px 22px 18px; }
+  .md h1 { font-size: 20px; } .md h2 { font-size: 17px; margin: 26px 0 8px; } .md h3 { font-size: 15px; margin: 18px 0 6px; }
+  .md h1, .md h2, .md h3 { scroll-margin-top: 10px; }
+  .md a { color: var(--accent); }
+  .md code { background: var(--soft); border-radius: 6px; padding: 1px 5px; font-size: 12.5px; }
+  .md pre { background: var(--soft); border-radius: 12px; padding: 10px 12px; overflow-x: auto; }
+  .md pre code { background: none; padding: 0; }
+  .md table { margin: 8px 0; font-size: 13px; }
+  .md th, .md td { border-bottom: 1px solid color-mix(in srgb, var(--text) 10%, transparent); }
+  .md .mermaid { background: var(--soft); border-radius: 16px; padding: 12px; margin: 10px 0; overflow-x: auto; text-align: center; }
+  #help-dlg { width: calc(100vw - 24px); max-width: none; max-height: calc(100vh - 24px); }  /* the whole width: the diagrams need it */
+  .md .mermaid svg { height: auto; }
+
+  .live { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #e53935; vertical-align: middle;
+    animation: live 1.4s ease-in-out infinite; }
+  @keyframes live { 0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(229,57,53,.7); } 50% { opacity: .45; box-shadow: 0 0 0 4px rgba(229,57,53,0); } }
+  button.live { padding: 0; border: 0; background: #e53935; width: 12px; height: 12px; border-radius: 50%; cursor: default; }
+  button.live[data-priv] { cursor: pointer; }
+  button.live.private { background: #9a9a93; animation: none; box-shadow: none; }
+  button.mini { border: 0; background: none; padding: 0 3px; margin: 0; font-size: 13px; line-height: 1; vertical-align: baseline; border-radius: 6px; }
+  button.mini:hover { background: var(--soft2); }
+  /* Glow: what is watched in the current state, armed or during an incident (see contactTrigger / cameraTrigger) */
+  .card.cam.armed .view, .card.cam.incident .view { --g: var(--glow-ok); box-shadow: 0 0 0 var(--glow-ring) var(--g), 0 0 var(--glow-blur) var(--glow-spread) color-mix(in srgb, var(--g) var(--glow-mix), transparent); }
+  .card.cam.incident .view { --g: var(--glow-inc); }
+  .card.cam.incident.lostnow .view { --g: var(--glow-lost); }
+  .dot.incident { box-shadow: 0 0 0 2px var(--panel), 0 0 10px 4px var(--glow-inc); }
+  .dot.armed { box-shadow: 0 0 0 2px var(--panel), 0 0 10px 4px var(--glow, var(--warn)); }
+  .dot.armed.ok { --glow: var(--glow-ok); } .dot.armed.bad { --glow: var(--bad); }
+  #tip { position: fixed; z-index: 50; pointer-events: none; max-width: 270px; background: var(--panel); color: var(--text);
+    border-radius: 16px; padding: 8px 12px; box-shadow: 0 8px 26px rgba(0,0,0,.25); font-size: 12.5px;
+    text-transform: none; font-weight: 400; letter-spacing: 0; }
+  #tip b { font-size: 13px; display: flex; align-items: center; gap: 6px; }
+  #tip .dot { flex: none; }
+  /* Two sidebar panels, one page: "Vigie" (main) and "Vigie tools" (?view=tools: metrics, tests) */
+  body.view-main .tools-only, body.view-tools .main-only { display: none !important; }
+  #cams { grid-template-columns: repeat(3, minmax(0, 1fr)); }  /* 3 per line, in vigie.yaml's zone order */
+  @media (max-width: 900px) { #cams { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 560px) { #cams { grid-template-columns: minmax(0, 1fr); } main { padding: 4px 10px 40px; } .journal { grid-template-columns: minmax(0, 1fr); } }
+  h3.sub { margin: 16px 4px 8px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  /* ---- Vigie tools: the tabs in the top bar, one pane each */
+  .tabs { display: flex; gap: 4px; background: var(--panel); border-radius: var(--r-chip); padding: 3px; }
+  .tabs button { background: none; padding: 5px 14px; display: inline-flex; align-items: center; gap: 6px; }
+  .tabs button[aria-selected=true] { background: var(--tint); color: var(--accent); font-weight: 600; }
+  @media (max-width: 700px) { .tabs button { padding: 5px 10px; } .tabs button .mdi { display: none; } }
+  section[data-pane] > h2:first-child { margin-top: 14px; }
+
+  /* Settings › Modes: one row per flag, a switch on the right; the long explanation in the title's tooltip */
+  .tg-row { display: flex; gap: 14px; align-items: center; padding: 10px 6px; border-radius: 16px; cursor: pointer; }
+  .tg-row:hover { background: var(--soft); }
+  div.tg-row { cursor: default; }
+  .tg-row + .tg-row { border-top: 1px solid color-mix(in srgb, var(--text) 7%, transparent); }
+  .tg-ic { width: 36px; height: 36px; border-radius: 50%; background: var(--soft); display: grid; place-items: center; flex: none; }
+  .tg-t { display: flex; flex-direction: column; flex: 1; min-width: 0; cursor: help; }
+  .tg-for { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+  .tg-for button { padding: 4px 10px; font-size: 12.5px; }
+  .tg-for input.pin { width: 8em; letter-spacing: .2em; }
+  input.switch { appearance: none; -webkit-appearance: none; width: 42px; height: 24px; border-radius: 12px; flex: none; margin: 0;
+    background: var(--soft2); position: relative; cursor: pointer; transition: background .15s; padding: 0; }
+  input.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%;
+    background: var(--panel); box-shadow: 0 1px 2px rgba(0,0,0,.3); transition: transform .15s; }
+  input.switch:checked { background: var(--accent); }
+  input.switch:checked::after { transform: translateX(18px); }
+  @media (max-width: 700px) { .tg-row { flex-wrap: wrap; } .tg-t { flex-basis: calc(100% - 110px); } .tg-for { order: 5; margin-left: 50px; } }
+
+  /* Setup: health, the mode switch, the house, one card per zone */
+  .health { margin-top: 12px; }
+  .health h3 .mdi { width: 1.4em; height: 1.4em; }
+  .health.h-ok h3 { color: var(--ok); } .health.h-warn h3 { color: var(--warn); } .health.h-bad h3 { color: var(--bad); }
+  .health h3 .muted { color: var(--muted); font-weight: 400; }
+  .issues { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+  .issues li { display: flex; gap: 8px; align-items: flex-start; padding: 5px 8px; border-radius: 12px; }
+  .issues li .mdi { margin-top: 1px; }
+  .issues li.lv-error { background: color-mix(in srgb, var(--bad) 10%, var(--panel)); } .issues li.lv-error .mdi { color: var(--bad); }
+  .issues li.lv-warn { background: color-mix(in srgb, var(--warn) 12%, var(--panel)); } .issues li.lv-warn .mdi { color: var(--warn); }
+  .issues li.lv-info .mdi { color: var(--muted); }
+  .setup-bar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 16px 0 12px; }
+  .seg { display: inline-flex; background: var(--panel); border-radius: var(--r-chip); padding: 3px; gap: 2px; }
+  .seg button { background: none; display: inline-flex; align-items: center; gap: 6px; }
+  .seg button[aria-checked=true] { background: var(--accent); color: var(--panel); }
+  .house { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); margin-bottom: 12px; }
+  .hchip { display: flex; gap: 10px; align-items: flex-start; background: var(--panel); border-radius: var(--r-inner); padding: 10px 12px; min-width: 0; }
+  .hchip > .mdi { width: 22px; height: 22px; color: var(--accent); margin-top: 2px; }
+  .hchip > div { min-width: 0; overflow-wrap: anywhere; }
+  .zones { grid-template-columns: repeat(auto-fill, minmax(min(550px, 100%), 1fr)); align-items: start; }
+  @media (max-width: 560px) { .zones { grid-template-columns: minmax(0, 1fr); } }
+  .zcard h3 { flex-wrap: wrap; font-size: 16px; }
+  .zcard h3 > .mdi { width: 1.5em; height: 1.5em; color: var(--accent); }
+  .zcard .grow, .zrow .grow { flex: 1; }
+  .znight { margin: -4px 0 6px; }
+  .zsec { margin-top: 16px; }
+  .zsec-h { display: flex; align-items: center; gap: 6px; text-transform: uppercase; letter-spacing: .04em; font-size: 11px; margin-bottom: 2px; }
+  .zrow { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; padding: 4px 2px; border-top: 1px solid color-mix(in srgb, var(--text) 6%, transparent); }
+  .zrow .dot { flex: none; }
+  .zname { min-width: 0; overflow-wrap: anywhere; }
+  .tag { font-size: 11px; color: var(--muted); background: var(--soft); border-radius: 6px; padding: 0 6px; }
+  .pill.fx { font-size: 11.5px; padding: 2px 9px; }
+  .pill.fx.quiet { color: var(--muted); background: none; }
+  .pill.fx.bad { color: var(--bad); background: color-mix(in srgb, var(--bad) 13%, var(--panel)); }
+  a.ent, a.zlink { color: inherit; cursor: pointer; text-decoration: none; border-bottom: 1px dotted color-mix(in srgb, var(--text) 35%, transparent); }
+  a.ent:hover, a.zlink:hover { color: var(--accent); border-bottom-color: var(--accent); }
+  .setup-foot { margin: 14px 4px; }

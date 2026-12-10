@@ -1,0 +1,55 @@
+# An example /config/vigie.yaml: a two-zone house with cameras and a vision model.
+# Every setting: custom_components/vigie/docs/configuration.md
+# tests/vigie/test_example_config.py checks that Vigie accepts this file.
+
+alarm:
+  entry: 120                      # seconds to type the code after the main door opens
+  codes:
+    - {name: Me, code: !secret alarm_code}
+    - {name: Partner, code: !secret alarm_code_partner}
+    - {name: Cleaner, code: !secret alarm_code_cleaner, visitor: true}   # starts a visit, never disarms
+
+language: en                      # en or fr
+
+notify:
+  targets: [notify.mobile_app_my_phone, notify.mobile_app_partner_iphone]
+  critical: true                  # iOS: alarm notifications ring through silent mode
+
+tts: {entity: tts.google_translate_en_com}
+
+zones:
+  living_room:
+    contacts:
+      - {entity: binary_sensor.front_door, name: Front door, main: true}   # countdown + welcome
+      - {entity: binary_sensor.living_room_window, name: Window}          # rings at once when away
+    camera:
+      image: camera.living_room_snapshot
+      hd: camera.living_room_hd
+      ping: binary_sensor.ping_living_room_cam
+    sensors:
+      - {entity: binary_sensor.living_room_person, kind: person, check: true}   # the vision model confirms
+      - {entity: binary_sensor.living_room_pir, kind: motion}                   # a mark on the timeline only
+    sirens: [siren.living_room]
+    speakers: [{entity: media_player.living_room, volume: 0.6}]
+  bedroom:
+    night: "off"                  # someone sleeps here: no siren at night
+    contacts:
+      - {entity: binary_sensor.bedroom_window, name: Bedroom window}
+    speakers: [{entity: media_player.bedroom, volume: 0.4}]
+
+entry:
+  zone: living_room
+  warnings:
+    - {before: 60, message: "The alarm is on. One minute before the siren."}
+    - {before: 30, message: "Thirty seconds before the siren. You are being filmed."}
+
+night: {zone: bedroom, at: "22:00", wake_at: "07:00"}
+arming: {residents: [person.me, person.partner]}
+
+gemini:
+  api_key: !secret gemini_api_key
+  fast: [gemini-3.5-flash-lite]
+  strong: [gemini-3.5-flash]
+
+prompts:
+  household: "Two adults live here. A cleaner comes on Tuesday mornings. No pets."
